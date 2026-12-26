@@ -1,0 +1,17 @@
+services:
+  bitebudget:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bitebudget-web
+    ports:
+      - "5000:5000"
+    environment:
+      - BITEBUDGET_DB=/data/bitebudget.db
+      - TZ=Asia/Taipei
+    volumes:
+      - bitebudget_data:/data
+    restart: unless-stopped
+
+volumes:
+  bitebudget_data:
