@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BiteBudget — 外食與外送花費追蹤器</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>BiteBudget</h1>
+          <p class="subtitle">本地優先外食、手搖飲與外送費追蹤儀表板</p>
+        </div>
+        <div class="date-nav">
+          <button id="prevDayBtn" type="button" class="btn btn-ghost">◀ 前一天</button>
+          <input id="dateInput" type="date" />
+          <button id="nextDayBtn" type="button" class="btn btn-ghost">後一天 ▶</button>
+          <button id="todayBtn" type="button" class="btn btn-primary">今天</button>
+        </div>
+      </header>
+
+      <section class="kpi-grid" aria-label="預算與外送指標">
+        <article class="card">
+          <div class="card-label">當日花費</div>
+          <div id="dayTotal" class="kpi-value">$0</div>
+          <div id="dayTargetHint" class="card-sub">每日目標：未設定</div>
+        </article>
+        <article class="card">
+          <div class="card-label">本月累計花費</div>
+          <div id="monthSpent" class="kpi-value">$0</div>
+          <div class="progress-track">
+            <div id="budgetBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="monthBudgetHint" class="card-sub">剩餘預算：未設定</div>
+        </article>
+        <article class="card">
+          <div class="card-label">本月外送費總計</div>
+          <div id="monthDeliveryFees" class="kpi-value accent-amber">$0</div>
+          <div id="deliveryRatioHint" class="card-sub">外送佔比：0%</div>
+        </article>
+      </section>
+
+      <main class="main-grid">
+        <section class="card">
+          <div class="section-head">
+            <h2>一鍵預設記帳</h2>
+            <button id="togglePresetFormBtn" type="button" class="btn btn-ghost btn-sm">
+              + 新增預設
+            </button>
+          </div>
+          <div id="presetList" class="preset-grid"></div>
+
+          <form id="presetForm" class="inline-form hidden">
+            <input type="text" name="name" placeholder="品項名稱（如：雞排飯）" required />
+            <input type="text" name="vendor" placeholder="店家（可選）" />
+            <select name="category" required>
+              <option value="外食">外食</option>
+              <option value="外送">外送</option>
+              <option value="飲料">飲料</option>
+              <option value="超商">超商</option>
+            </select>
+            <input type="number" name="default_price" min="0" placeholder="金額" required />
+            <label class="checkbox-row">
+              <input type="checkbox" name="is_delivery" />
+              外送
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">儲存預設</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>新增消費紀錄</h2>
+          <form id="expenseForm" class="stack-form">
+            <div class="form-row">
+              <label>
+                品項名稱
+                <input type="text" name="item_name" placeholder="例如：牛肉麵" required />
+              </label>
+              <label>
+                店家名稱
+                <input type="text" name="vendor" placeholder="例如：林東芳" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                分類
+                <select name="category" required>
+                  <option value="外食">外食</option>
+                  <option value="外送">外送</option>
+                  <option value="飲料">飲料</option>
+                  <option value="超商">超商</option>
+                </select>
+              </label>
+              <label>
+                金額 (NTD)
+                <input type="number" name="amount" min="0" placeholder="180" required />
+              </label>
+            </div>
+            <div class="form-row align-end">
+              <label class="checkbox-row">
+                <input id="expenseIsDelivery" type="checkbox" name="is_delivery" />
+                外送訂單
+              </label>
+              <label>
+                外送費 (NTD)
+                <input
+                  id="expenseDeliveryFee"
+                  type="number"
+                  name="delivery_fee"
+                  min="0"
+                  value="0"
+                  disabled
+                />
+              </label>
+              <button type="submit" class="btn btn-primary">加入紀錄</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card span-2">
+          <div class="section-head">
+            <h2>當日消費明細</h2>
+            <span id="dayCount" class="pill">0 筆</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>品項</th>
+                  <th>店家</th>
+                  <th>分類</th>
+                  <th>型態</th>
+                  <th class="num">外送費</th>
+                  <th class="num">金額</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>本月預算設定</h2>
+          <form id="budgetForm" class="stack-form">
+            <label>
+              每月總預算 (NTD)
+              <input type="number" name="monthly_limit" min="0" placeholder="9000" required />
+            </label>
+            <label>
+              每日建議上限 (NTD)
+              <input type="number" name="daily_target" min="0" placeholder="300" required />
+            </label>
+            <button type="submit" class="btn btn-ghost">更新預算</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>本月店家消費排行 Top 5</h2>
+          <ul id="topVendorsList" class="vendor-list"></ul>
+        </section>
+      </main>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
